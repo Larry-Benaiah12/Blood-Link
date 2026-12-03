@@ -9,7 +9,7 @@
 //
 // Bump VERSION whenever you deploy changes so installed apps pick them up.
 
-const VERSION = "v11";
+const VERSION = "v12";
 const PRECACHE = `bloodlink-precache-${VERSION}`;
 const RUNTIME = `bloodlink-runtime-${VERSION}`;
 
@@ -43,6 +43,7 @@ const APP_SHELL = [
   "js/files.js",
   "js/auth.js",
   "js/constants.js",
+  "js/locations.js",
   "js/ui.js",
   "js/shell.js",
   "js/pages/login.js",

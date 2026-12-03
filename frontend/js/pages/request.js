@@ -62,12 +62,12 @@ function donorsTable(donors) {
     h("table", { class: "table" },
       h("caption", { class: "visually-hidden" }, "Donors who accepted this request"),
       h("thead", {}, h("tr", {},
-        ["Donor", "Blood type", "City", "Phone", "Accepted"].map((t) => h("th", { scope: "col" }, t)))),
+        ["Donor", "Blood type", "Location", "Phone", "Accepted"].map((t) => h("th", { scope: "col" }, t)))),
       h("tbody", {}, donors.map((d) =>
         h("tr", {},
           h("td", {}, d.full_name),
           h("td", {}, h("span", { class: "group-chip" }, groupLabel(d.blood_type))),
-          h("td", {}, d.city),
+          h("td", {}, [d.area, d.city].filter(Boolean).join(", ")),
           h("td", {}, h("a", { href: `tel:${d.phone}` }, d.phone)),
           h("td", {}, formatDate(d.accepted_at)))))));
 }

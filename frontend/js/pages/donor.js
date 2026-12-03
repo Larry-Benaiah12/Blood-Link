@@ -18,7 +18,8 @@ let requests = [];
 let history = [];
 
 function headingFor(p) {
-  setHeading("Overview", p ? `${p.full_name} · ${groupLabel(p.blood_type)} · ${p.city}, ${p.region}` : "");
+  const where = p ? [p.area, p.city, p.region].filter(Boolean).join(", ") : "";
+  setHeading("Overview", p ? `${p.full_name} · ${groupLabel(p.blood_type)} · ${where}` : "");
 }
 
 async function init() {

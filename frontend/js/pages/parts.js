@@ -19,7 +19,7 @@ const meta = (ico, text) => (text ? h("p", { class: "meta" }, icon(ico), h("span
 
 /** Request card used on every donor-facing list. Extra nodes go in the footer. */
 export function requestCard(r, ...extra) {
-  const where = [r.hospital_address, r.hospital_city, r.hospital_region].filter(Boolean).join(", ");
+  const where = [r.hospital_address, r.hospital_area, r.hospital_city, r.hospital_region].filter(Boolean).join(", ");
   return h(
     "article",
     { class: `req-card urg-${r.urgency}` },

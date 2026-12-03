@@ -1,11 +1,14 @@
 import { getRole, homeFor } from "../auth.js";
 import { mountShell } from "../shell.js";
 import { h, field } from "../ui.js";
-import { BLOOD_GROUPS, REGIONS, groupLabel } from "../constants.js";
+import { BLOOD_GROUPS, groupLabel } from "../constants.js";
+import { createLocationFields, locationRules, locationValues } from "../locations.js";
 import { mountRegister, baseRules, required, maxLen, both } from "./register.js";
 
 if (getRole()) location.replace(homeFor());
 mountShell();
+
+const loc = createLocationFields();
 
 mountRegister({
   role: "donor",
@@ -17,16 +20,14 @@ mountRegister({
     field({ label: "Password", name: "password", type: "password", autocomplete: "new-password", hint: "At least 8 characters." }),
     field({ label: "Phone", name: "phone", type: "tel", autocomplete: "tel", placeholder: "0241234567", hint: "Shared with a hospital only when you accept its request." }),
     field({ label: "Blood type", name: "blood_type", options: BLOOD_GROUPS.map((g) => [g, groupLabel(g)]) }),
-    field({ label: "Region", name: "region", options: REGIONS }),
-    field({ label: "City / town", name: "city", maxlength: 80 }),
+    ...loc.fields,
     field({ label: "GPS address", name: "gps_address", required: false, optional: true, maxlength: 30, placeholder: "GA-123-4567", hint: "Ghana Post GPS code." }),
   ],
   rules: {
     full_name: both(required("Please enter your full name."), maxLen("Name is too long (max 120).", 120)),
     ...baseRules,
     blood_type: required("Choose your blood type."),
-    region: required("Choose your region."),
-    city: both(required("Please enter your city or town."), maxLen("City is too long (max 80).", 80)),
+    ...locationRules,
     gps_address: maxLen("GPS address is too long (max 30).", 30),
   },
   build: (f) => {
@@ -36,8 +37,7 @@ mountRegister({
       full_name: f.full_name.value.trim(),
       phone: f.phone.value.replace(/\s+/g, ""),
       blood_type: f.blood_type.value,
-      city: f.city.value.trim(),
-      region: f.region.value,
+      ...locationValues(f),
     };
     if (f.gps_address.value.trim()) body.gps_address = f.gps_address.value.trim();
     return { path: "/api/auth/register/donor", body };

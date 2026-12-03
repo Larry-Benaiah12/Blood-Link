@@ -347,6 +347,7 @@ button.lp-btn { font: inherit; cursor: pointer; }
   color: var(--muted);
   margin-top: 6px;
 }
+.loc-other { margin-top: 8px; }
 .optional { font-weight: 400; color: var(--muted); }
 
 input[type="text"],
