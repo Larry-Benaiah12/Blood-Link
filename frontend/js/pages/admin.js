@@ -127,7 +127,7 @@ async function donors(body) {
               list.map((d) => h("tr", {},
                 h("td", {}, d.full_name),
                 h("td", {}, h("span", { class: "group-chip" }, groupLabel(d.blood_type))),
-                h("td", {}, `${d.region} · ${d.city}`),
+                h("td", {}, [d.region, d.city, d.area].filter(Boolean).join(" · ")),
                 h("td", {}, h("div", {}, d.email), h("a", { href: `tel:${d.phone}` }, d.phone)),
                 h("td", {}, formatDay(d.last_donation_date)),
                 h("td", {}, h("span", { class: `badge ${d.is_available ? "badge-yes" : "badge-no"}` }, d.is_available ? "Yes" : "No")),
@@ -170,7 +170,7 @@ async function hospitals(body) {
             });
             return h("tr", {},
               h("td", {}, h("div", {}, h("strong", {}, x.name)), h("div", { class: "muted small" }, x.address)),
-              h("td", {}, `${x.region} · ${x.city}`),
+              h("td", {}, [x.region, x.city, x.area].filter(Boolean).join(" · ")),
               h("td", {}, h("div", {}, x.email), h("a", { href: `tel:${x.phone}` }, x.phone)),
               h("td", {}, x.is_verified ? verifiedBadge(true) : verify),
               h("td", {}, statusBadge(x.is_active)),
@@ -200,7 +200,7 @@ async function requests(body) {
         list.length
           ? table("Blood requests", ["Hospital", "Blood", "Units", "Urgency", "Status", "Created"],
               list.map((r) => h("tr", {},
-                h("td", {}, h("div", {}, r.hospital_name), h("div", { class: "muted small" }, `${r.hospital_city}, ${r.hospital_region}`)),
+                h("td", {}, h("div", {}, r.hospital_name), h("div", { class: "muted small" }, [r.hospital_area, r.hospital_city, r.hospital_region].filter(Boolean).join(", "))),
                 h("td", {}, h("span", { class: "group-chip" }, groupLabel(r.blood_type))),
                 h("td", { class: "num" }, String(r.units_needed)),
                 h("td", {}, badge(r.urgency)),

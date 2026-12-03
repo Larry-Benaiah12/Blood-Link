@@ -6,7 +6,8 @@
 import { post } from "./api.js";
 import { saveSession, homeFor } from "./auth.js";
 import { GOOGLE_CLIENT_ID } from "./config.js";
-import { BLOOD_GROUPS, REGIONS, groupLabel } from "./constants.js";
+import { BLOOD_GROUPS, groupLabel } from "./constants.js";
+import { createLocationFields, locationRules, locationValues } from "./locations.js";
 import { h, field, showAlert, clearAlert, setLoading, validate } from "./ui.js";
 import { baseRules, required, maxLen, both } from "./pages/register.js";
 
@@ -101,10 +102,10 @@ export function showProfileForm({ credential, email, name, role, alertEl }) {
     value: role || "",
   });
 
+  const loc = createLocationFields();
   const common = [
     field({ label: "Phone", name: "phone", type: "tel", autocomplete: "tel", placeholder: "0241234567" }),
-    field({ label: "Region", name: "region", options: REGIONS }),
-    field({ label: "City / town", name: "city", maxlength: 80 }),
+    ...loc.fields,
     field({ label: "GPS address", name: "gps_address", required: false, optional: true, maxlength: 30, placeholder: "GA-123-4567", hint: "Ghana Post GPS code." }),
   ];
   const donorOnly = h("div", { hidden: true },
@@ -127,8 +128,7 @@ export function showProfileForm({ credential, email, name, role, alertEl }) {
   form.elements.role.addEventListener("change", sync);
   sync();
 
-  const shared = { phone: baseRules.phone, region: required("Choose your region."),
-    city: both(required("Please enter your city or town."), maxLen("City is too long (max 80).", 80)),
+  const shared = { phone: baseRules.phone, ...locationRules,
     gps_address: maxLen("GPS address is too long (max 30).", 30) };
   const rules = {
     donor: { full_name: both(required("Please enter your full name."), maxLen("Name is too long (max 120).", 120)),
@@ -146,7 +146,7 @@ export function showProfileForm({ credential, email, name, role, alertEl }) {
     if (!validate(form, { role: required(""), ...rules[chosen] })) return;
 
     const body = { id_token: credential, role: chosen, phone: f.phone.value.replace(/\s+/g, ""),
-      city: f.city.value.trim(), region: f.region.value };
+      ...locationValues(f) };
     if (f.gps_address.value.trim()) body.gps_address = f.gps_address.value.trim();
     if (chosen === "donor") Object.assign(body, { full_name: f.full_name.value.trim(), blood_type: f.blood_type.value });
     else Object.assign(body, { name: f.name.value.trim(), address: f.address.value.trim() });
