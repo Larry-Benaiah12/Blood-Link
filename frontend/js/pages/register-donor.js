@@ -2,7 +2,7 @@ import { getRole, homeFor } from '../auth.js';
 import { mountShell } from '../shell.js';
 import { h, field } from '../ui.js';
 import { BLOOD_GROUPS, groupLabel } from '../constants.js';
-import { locationFields } from '../locations.js';
+import { createLocationFields } from '../locations.js';
 import {
   mountRegister,
   baseRules,
@@ -14,10 +14,13 @@ import {
 if (getRole()) location.replace(homeFor());
 mountShell();
 
+const loc = createLocationFields();
+
 mountRegister({
   role: 'donor',
   title: 'Create your donor account',
   intro: "You'll only see requests that match your blood type and region.",
+  locations: loc,
   fields: [
     field({
       label: 'Full name',
@@ -51,7 +54,7 @@ mountRegister({
       name: 'blood_type',
       options: BLOOD_GROUPS.map((g) => [g, groupLabel(g)]),
     }),
-    ...locationFields().fields,
+    ...loc.fields,
     field({
       label: 'GPS address',
       name: 'gps_address',
@@ -69,12 +72,7 @@ mountRegister({
     ),
     ...baseRules,
     blood_type: required('Choose your blood type.'),
-    region: required('Choose your region.'),
-    city: both(
-      required('Please enter your city or town.'),
-      maxLen('City is too long (max 80).', 80),
-    ),
-    area: maxLen('Area is too long (max 80).', 80),
+    ...loc.rules,
     gps_address: maxLen('GPS address is too long (max 30).', 30),
   },
   build: (f) => {
@@ -84,10 +82,10 @@ mountRegister({
       full_name: f.full_name.value.trim(),
       phone: f.phone.value.replace(/\s+/g, ''),
       blood_type: f.blood_type.value,
-      city: f.city.value.trim(),
-      region: f.region.value,
+      region: loc.values().region,
+      city: loc.values().city,
     };
-    if (f.area.value.trim()) body.area = f.area.value.trim();
+    if (loc.values().area) body.area = loc.values().area;
     if (f.gps_address.value.trim())
       body.gps_address = f.gps_address.value.trim();
     return { path: '/api/auth/register/donor', body };

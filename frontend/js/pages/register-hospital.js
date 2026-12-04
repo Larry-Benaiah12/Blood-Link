@@ -1,7 +1,7 @@
 import { getRole, homeFor } from '../auth.js';
 import { mountShell } from '../shell.js';
 import { h, field } from '../ui.js';
-import { locationFields } from '../locations.js';
+import { createLocationFields } from '../locations.js';
 import {
   mountRegister,
   baseRules,
@@ -13,11 +13,16 @@ import {
 if (getRole()) location.replace(homeFor());
 mountShell();
 
+const loc = createLocationFields({
+  regionHint: 'Donors in this region are notified of your requests.',
+});
+
 mountRegister({
   role: 'hospital',
   title: 'Register your hospital',
   intro:
     'An admin verifies new hospitals. You can post requests straight away.',
+  locations: loc,
   fields: [
     field({ label: 'Hospital name', name: 'name', maxlength: 160 }),
     field({
@@ -40,9 +45,7 @@ mountRegister({
       autocomplete: 'tel',
       placeholder: '0302123456',
     }),
-    ...locationFields({
-      regionHint: 'Donors in this region are notified of your requests.',
-    }).fields,
+    ...loc.fields,
     field({ label: 'Street address', name: 'address' }),
     field({
       label: 'GPS address',
@@ -59,12 +62,7 @@ mountRegister({
       maxLen('Name is too long (max 160).', 160),
     ),
     ...baseRules,
-    region: required('Choose your region.'),
-    city: both(
-      required('Please enter your city or town.'),
-      maxLen('City is too long (max 80).', 80),
-    ),
-    area: maxLen('Area is too long (max 80).', 80),
+    ...loc.rules,
     address: required('Please enter the street address.'),
     gps_address: maxLen('GPS address is too long (max 30).', 30),
   },
@@ -74,11 +72,11 @@ mountRegister({
       password: f.password.value,
       name: f.name.value.trim(),
       phone: f.phone.value.replace(/\s+/g, ''),
-      city: f.city.value.trim(),
-      region: f.region.value,
+      region: loc.values().region,
+      city: loc.values().city,
       address: f.address.value.trim(),
     };
-    if (f.area.value.trim()) body.area = f.area.value.trim();
+    if (loc.values().area) body.area = loc.values().area;
     if (f.gps_address.value.trim())
       body.gps_address = f.gps_address.value.trim();
     return { path: '/api/auth/register/hospital', body };

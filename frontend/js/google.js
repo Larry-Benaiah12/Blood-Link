@@ -7,8 +7,8 @@ import { post } from './api.js';
 import { saveSession, homeFor } from './auth.js';
 import { GOOGLE_CLIENT_ID } from './config.js';
 import { BLOOD_GROUPS, groupLabel } from './constants.js';
+import { createLocationFields } from './locations.js';
 import { h, field, showAlert, clearAlert, setLoading, validate } from './ui.js';
-import { locationFields, mountLocationFields } from './locations.js';
 import { baseRules, required, maxLen, both } from './pages/register.js';
 
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
@@ -124,6 +124,7 @@ export function showProfileForm({ credential, email, name, role, alertEl }) {
     value: role || '',
   });
 
+  const loc = createLocationFields();
   const common = [
     field({
       label: 'Phone',
@@ -132,7 +133,7 @@ export function showProfileForm({ credential, email, name, role, alertEl }) {
       autocomplete: 'tel',
       placeholder: '0241234567',
     }),
-    ...locationFields().fields,
+    ...loc.fields,
     field({
       label: 'GPS address',
       name: 'gps_address',
@@ -194,16 +195,10 @@ export function showProfileForm({ credential, email, name, role, alertEl }) {
   };
   form.elements.role.addEventListener('change', sync);
   sync();
-  const locationsPromise = mountLocationFields(form, { alertEl });
 
   const shared = {
     phone: baseRules.phone,
-    region: required('Choose your region.'),
-    city: both(
-      required('Please enter your city or town.'),
-      maxLen('City is too long (max 80).', 80),
-    ),
-    area: maxLen('Area is too long (max 80).', 80),
+    ...loc.rules,
     gps_address: maxLen('GPS address is too long (max 30).', 30),
   };
   const rules = {
@@ -228,33 +223,22 @@ export function showProfileForm({ credential, email, name, role, alertEl }) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     clearAlert(alertEl);
-    const locations = await locationsPromise;
-    if (!locations) {
-      showAlert(
-        alertEl,
-        'Could not load locations. Please reload the page and try again.',
-      );
-      return;
-    }
+    await loc.ready;
     const f = form.elements;
     const chosen = f.role.value;
     if (!chosen)
       return validate(form, { role: required('Choose donor or hospital.') });
-    const formRules = {
-      role: required(''),
-      ...rules[chosen],
-      city: both(rules[chosen].city, locations.cityRule),
-    };
-    if (!validate(form, formRules)) return;
+    if (!validate(form, { role: required(''), ...rules[chosen] })) return;
 
+    const location = loc.values();
     const body = {
       id_token: credential,
       role: chosen,
       phone: f.phone.value.replace(/\s+/g, ''),
-      city: f.city.value.trim(),
-      region: f.region.value,
+      city: location.city,
+      region: location.region,
     };
-    if (f.area.value.trim()) body.area = f.area.value.trim();
+    if (location.area) body.area = location.area;
     if (f.gps_address.value.trim())
       body.gps_address = f.gps_address.value.trim();
     if (chosen === 'donor')

@@ -5,7 +5,6 @@ import { setPendingEmail } from '../auth.js';
 import { h, showAlert, clearAlert, setLoading, validate } from '../ui.js';
 import { PHONE_RE } from '../constants.js';
 import { mountGoogle } from '../google.js';
-import { mountLocationFields } from '../locations.js';
 
 const SLOW_HINT =
   'Waking up the server — the first request can take up to a minute. Thanks for waiting…';
@@ -43,6 +42,7 @@ export function mountRegister({
   build,
   switchLink,
   role,
+  locations,
 }) {
   const alertEl = document.getElementById('alert');
   const form = h(
@@ -61,24 +61,11 @@ export function mountRegister({
   document
     .getElementById('app')
     .append(form, h('p', { class: 'auth-switch' }, ...switchLink));
-  const locationsPromise = mountLocationFields(form, { alertEl });
-
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     clearAlert(alertEl);
-    const locations = await locationsPromise;
-    if (!locations) {
-      showAlert(
-        alertEl,
-        'Could not load locations. Please reload the page and try again.',
-      );
-      return;
-    }
-    const formRules = {
-      ...rules,
-      city: both(rules.city, locations.cityRule),
-    };
-    if (!validate(form, formRules)) return;
+    await locations?.ready;
+    if (!validate(form, rules)) return;
 
     const payload = build(form.elements);
     const submit = form.querySelector('[type="submit"]');
