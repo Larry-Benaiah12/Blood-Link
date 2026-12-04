@@ -7,7 +7,7 @@ import { post } from "./api.js";
 import { saveSession, homeFor } from "./auth.js";
 import { GOOGLE_CLIENT_ID } from "./config.js";
 import { BLOOD_GROUPS, groupLabel } from "./constants.js";
-import { createLocationFields, locationRules, locationValues } from "./locations.js";
+import { createLocationFields } from "./locations.js";
 import { h, field, showAlert, clearAlert, setLoading, validate } from "./ui.js";
 import { baseRules, required, maxLen, both } from "./pages/register.js";
 
@@ -128,7 +128,7 @@ export function showProfileForm({ credential, email, name, role, alertEl }) {
   form.elements.role.addEventListener("change", sync);
   sync();
 
-  const shared = { phone: baseRules.phone, ...locationRules,
+  const shared = { phone: baseRules.phone, ...loc.rules,
     gps_address: maxLen("GPS address is too long (max 30).", 30) };
   const rules = {
     donor: { full_name: both(required("Please enter your full name."), maxLen("Name is too long (max 120).", 120)),
@@ -146,7 +146,7 @@ export function showProfileForm({ credential, email, name, role, alertEl }) {
     if (!validate(form, { role: required(""), ...rules[chosen] })) return;
 
     const body = { id_token: credential, role: chosen, phone: f.phone.value.replace(/\s+/g, ""),
-      ...locationValues(f) };
+      ...loc.values() };
     if (f.gps_address.value.trim()) body.gps_address = f.gps_address.value.trim();
     if (chosen === "donor") Object.assign(body, { full_name: f.full_name.value.trim(), blood_type: f.blood_type.value });
     else Object.assign(body, { name: f.name.value.trim(), address: f.address.value.trim() });

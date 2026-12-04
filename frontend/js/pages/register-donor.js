@@ -2,7 +2,7 @@ import { getRole, homeFor } from "../auth.js";
 import { mountShell } from "../shell.js";
 import { h, field } from "../ui.js";
 import { BLOOD_GROUPS, groupLabel } from "../constants.js";
-import { createLocationFields, locationRules, locationValues } from "../locations.js";
+import { createLocationFields } from "../locations.js";
 import { mountRegister, baseRules, required, maxLen, both } from "./register.js";
 
 if (getRole()) location.replace(homeFor());
@@ -27,7 +27,7 @@ mountRegister({
     full_name: both(required("Please enter your full name."), maxLen("Name is too long (max 120).", 120)),
     ...baseRules,
     blood_type: required("Choose your blood type."),
-    ...locationRules,
+    ...loc.rules,
     gps_address: maxLen("GPS address is too long (max 30).", 30),
   },
   build: (f) => {
@@ -37,7 +37,7 @@ mountRegister({
       full_name: f.full_name.value.trim(),
       phone: f.phone.value.replace(/\s+/g, ""),
       blood_type: f.blood_type.value,
-      ...locationValues(f),
+      ...loc.values(),
     };
     if (f.gps_address.value.trim()) body.gps_address = f.gps_address.value.trim();
     return { path: "/api/auth/register/donor", body };

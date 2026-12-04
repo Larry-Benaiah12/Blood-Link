@@ -1,7 +1,7 @@
 import { getRole, homeFor } from "../auth.js";
 import { mountShell } from "../shell.js";
 import { h, field } from "../ui.js";
-import { createLocationFields, locationRules, locationValues } from "../locations.js";
+import { createLocationFields } from "../locations.js";
 import { mountRegister, baseRules, required, maxLen, both } from "./register.js";
 
 if (getRole()) location.replace(homeFor());
@@ -25,7 +25,7 @@ mountRegister({
   rules: {
     name: both(required("Please enter the hospital name."), maxLen("Name is too long (max 160).", 160)),
     ...baseRules,
-    ...locationRules,
+    ...loc.rules,
     address: required("Please enter the street address."),
     gps_address: maxLen("GPS address is too long (max 30).", 30),
   },
@@ -35,7 +35,7 @@ mountRegister({
       password: f.password.value,
       name: f.name.value.trim(),
       phone: f.phone.value.replace(/\s+/g, ""),
-      ...locationValues(f),
+      ...loc.values(),
       address: f.address.value.trim(),
     };
     if (f.gps_address.value.trim()) body.gps_address = f.gps_address.value.trim();

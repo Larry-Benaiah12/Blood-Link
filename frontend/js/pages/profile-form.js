@@ -4,7 +4,7 @@ import { get, put } from "../api.js";
 import { getUser, saveUser } from "../auth.js";
 import { h, field, showAlert, clearAlert, setLoading, loadingRow, validate, toast } from "../ui.js";
 import { PHONE_RE } from "../constants.js";
-import { getLocations, createLocationFields, locationRules, locationValues } from "../locations.js";
+import { getLocations, createLocationFields } from "../locations.js";
 import { required, maxLen, both } from "./register.js";
 
 const phoneRule = (v) => (PHONE_RE.test(v.replace(/\s+/g, "")) ? "" : "Use a Ghana number: 0XXXXXXXXX or +233XXXXXXXXX.");
@@ -22,18 +22,23 @@ const SPECS = {
         h("label", { class: "checkbox" }, h("input", { type: "checkbox", name: "is_available", checked: p.is_available ? "" : null }), " I'm available to donate"),
         h("span", { class: "hint" }, "While off, you see no requests and get no notifications.")),
     ],
-    rules: {
+    rules: (loc) => ({
       phone: phoneRule,
-      ...locationRules,
+      ...loc.rules,
       gps_address: maxLen("GPS address is too long (max 30).", 30),
-    },
-    body: (f) => ({
-      phone: f.phone.value.replace(/\s+/g, ""),
-      ...locationValues(f),
-      gps_address: f.gps_address.value.trim() || null,
-      last_donation_date: f.last_donation_date.value || null,
-      is_available: f.is_available.checked,
     }),
+    diff: (f, p, loc) => {
+      const body = loc.diff();
+      const phone = f.phone.value.replace(/\s+/g, "");
+      if (phone !== p.phone) body.phone = phone;
+      const gps = f.gps_address.value.trim() || null;
+      if (gps !== (p.gps_address || null)) body.gps_address = gps;
+      const lastDate = f.last_donation_date.value || null;
+      if (lastDate !== (p.last_donation_date || null)) body.last_donation_date = lastDate;
+      const avail = f.is_available.checked;
+      if (avail !== Boolean(p.is_available)) body.is_available = avail;
+      return body;
+    },
   },
   hospital: {
     path: "/api/hospitals/me",
@@ -45,20 +50,25 @@ const SPECS = {
       field({ label: "GPS address", name: "gps_address", required: false, optional: true, maxlength: 30, value: p.gps_address || "" }),
       field({ label: "Street address", name: "address", value: p.address, wrapClass: "span-2" }),
     ],
-    rules: {
+    rules: (loc) => ({
       name: both(required("Please enter the hospital name."), maxLen("Name is too long (max 160).", 160)),
       phone: phoneRule,
-      ...locationRules,
+      ...loc.rules,
       address: required("Please enter the street address."),
       gps_address: maxLen("GPS address is too long (max 30).", 30),
-    },
-    body: (f) => ({
-      name: f.name.value.trim(),
-      phone: f.phone.value.replace(/\s+/g, ""),
-      ...locationValues(f),
-      address: f.address.value.trim(),
-      gps_address: f.gps_address.value.trim() || null,
     }),
+    diff: (f, p, loc) => {
+      const body = loc.diff();
+      const name = f.name.value.trim();
+      if (name !== p.name) body.name = name;
+      const phone = f.phone.value.replace(/\s+/g, "");
+      if (phone !== p.phone) body.phone = phone;
+      const address = f.address.value.trim();
+      if (address !== p.address) body.address = address;
+      const gps = f.gps_address.value.trim() || null;
+      if (gps !== (p.gps_address || null)) body.gps_address = gps;
+      return body;
+    },
   },
 };
 
@@ -82,6 +92,7 @@ export async function mountProfile(role, { onLoaded } = {}) {
   const loc = createLocationFields({
     tree,
     initial: { region: profile.region, city: profile.city, area: profile.area },
+    allowLegacy: true,
   });
 
   const form = h(
@@ -100,11 +111,18 @@ export async function mountProfile(role, { onLoaded } = {}) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     clearAlert(alertEl);
-    if (!validate(form, spec.rules)) return;
+    if (!validate(form, spec.rules(loc))) return;
+    const body = spec.diff(form.elements, profile, loc);
+    if (!Object.keys(body).length) {
+      toast("No changes to save.", "info");
+      return;
+    }
     const btn = form.querySelector('[type="submit"]');
     setLoading(btn, true, "Saving…");
     try {
-      const updated = await put(spec.path, spec.body(form.elements));
+      const updated = await put(spec.path, body);
+      profile = updated;
+      loc.commitSaved(updated);
       const user = getUser();
       if (user) saveUser({ ...user, profile: updated });
       onLoaded?.(updated);

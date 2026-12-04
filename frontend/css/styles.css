@@ -347,7 +347,67 @@ button.lp-btn { font: inherit; cursor: pointer; }
   color: var(--muted);
   margin-top: 6px;
 }
-.loc-other { margin-top: 8px; }
+.loc-legacy { margin: 0 0 16px; font-size: 0.875rem; color: #92400e; }
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--red);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.combo { position: relative; }
+.combo-input { padding-right: 38px !important; }
+.combo-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+.combo-toggle::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+.combo-toggle:disabled { opacity: .4; cursor: default; }
+.combo-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #d8cec5;
+  border-radius: 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .12);
+}
+.combo-opt {
+  padding: 9px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: .95rem;
+}
+.combo-opt:hover,
+.combo-opt.is-active { background: #fbf3f1; color: var(--red-dark); }
+.combo-opt.is-selected { font-weight: 600; }
+.combo-empty { padding: 10px 12px; color: var(--muted); font-size: .9rem; }
 .optional { font-weight: 400; color: var(--muted); }
 
 input[type="text"],
